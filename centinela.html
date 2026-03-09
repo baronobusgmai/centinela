@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENTINEL v4.0 ULTRA // CYBER AUDIT</title>
+    
+    <!-- Fuentes y librerías -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    
+    <!-- Sonidos (pre-carga) -->
+    <audio id="beep" preload="auto">
+        <source src="data:audio/wav;base64,UklGRlwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVoAAACAgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f38=" type="audio/wav">
+    </audio>
+    <audio id="alert" preload="auto">
+        <source src="data:audio/wav;base64,UklGRlwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVoAAACAgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f38=" type="audio/wav">
+    </audio>
+    <audio id="scan" preload="auto">
+        <source src="data:audio/wav;base64,UklGRlwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVoAAACAgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f39/f3+AgICAf39/f38=" type="audio/wav">
+    </audio>
+    
+    <style>
+        /* ===== VARIABLES ===== */
+        :root {
+            --c: #00ffe7;
+            --m: #ff00aa;
+            --y: #ffe600;
+            --r: #ff2255;
+            --g: #00ff88;
+            --bg: #06080f;
+            --bg2: #0d1120;
+            --bg3: #111827;
+            --border: #1e2d45;
+            --text: #d8eaf8;
+            --muted: #4a6480;
+            --fd: 'Orbitron', monospace;
+            --fm: 'Share Tech Mono', monospace;
+            --fb: 'Rajdhani', sans-serif;
+        }
+
+        /* Tema claro */
+        body.light-theme {
+            --c: #0066cc;
+            --m: #cc0066;
+            --y: #cc9900;
+            --r: #cc3300;
+            --g: #00cc66;
+            --bg: #f0f4f8;
+            --bg2: #ffffff;
+            --bg3: #e6eaf0;
+            --border: #b0c0d0;
+            --text: #1a2634;
+            --muted: #4a5a70;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: var(--c) var(--bg2);
+        }
+
+        body {
+            background: var(--bg);
+            background-image: 
+                radial-gradient(ellipse 80% 35% at 50% -5%, #00ffe718, transparent 65%),
+                repeating-linear-gradient(0deg, transparent, transparent 39px, #0e1f3506 40px),
+                repeating-linear-gradient(90deg, transparent, transparent 39px, #0e1f3506 40px);
+            color: var(--text);
+            font-family: var(--fb);
+            font-size: 15px;
+            font-weight: 600;
+            min-height: 100vh;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body.light-theme {
+            background-image: 
+                radial-gradient(ellipse 80% 35% at 50% -5%, #0066cc18, transparent 65%),
+                repeating-linear-gradient(0deg, transparent, transparent 39px, #b0c0d006 40px),
+                repeating-linear-gradient(90deg, transparent, transparent 39px, #b0c0d006 40px);
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9998;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px, #00000012 2px, #00000012 4px);
+        }
+
+        /* ===== HEADER ===== */
+        #hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg2);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+
+        .logo {
+            font-family: var(--fd);
+            font-size: 1.2rem;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: var(--c);
+            text-shadow: 0 0 18px var(--c), 0 0 40px #00ffe740;
+            animation: glitch 7s infinite;
+        }
+
+        .logo em {
+            color: var(--m);
+            font-style: normal;
+        }
+
+        .lver {
+            font-size: .5rem;
+            color: var(--muted);
+            letter-spacing: 2px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes glitch {
+            0%,89%,100% { clip-path: none; transform: none; }
+            90% { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 38%); transform: translate(-2px); }
+            92% { clip-path: polygon(0 55%, 100% 55%, 100% 100%, 0 100%); transform: translate(2px); }
+            94% { clip-path: none; transform: none; }
+        }
+
+        .ss {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            padding: 5px 13px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg3);
+            position: relative;
+            overflow: hidden;
+            cursor: default;
+            transition: border-color .2s;
+        }
+
+        .chip:hover {
+            border-color: var(--c);
+        }
+
+        .chip::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--c), transparent);
+        }
+
+        .chip label {
+            color: var(--muted);
+            font-family: var(--fm);
+            font-size: .58rem;
+            letter-spacing: 1px;
+        }
+
+        .chip span {
+            font-family: var(--fm);
+            font-size: .9rem;
+            font-weight: 700;
+        }
+
+        .bhdr {
+            padding: 7px 15px;
+            border-radius: 3px;
+            border: 1px solid var(--c);
+            background: transparent;
+            color: var(--c);
+            font-family: var(--fd);
+            font-size: .58rem;
+            letter-spacing: 2px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all .15s;
+        }
+
+        .bhdr:hover {
+            background: var(--c);
+            color: #000;
+            box-shadow: 0 0 20px var(--c);
+        }
+
+        /* ===== NAV ===== */
+        #nav {
+            display: flex;
+            gap: 2px;
+            padding: 12px 24px 0;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg);
+            flex-wrap: wrap;
+        }
+
+        .ntab {
+            padding: 9px 22px;
+            font-family: var(--fd);
+            font-size: .6rem;
+            letter-spacing: 2px;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 4px 4px 0 0;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all .15s;
+            position: relative;
+            bottom: -1px;
+            font-weight: 700;
+        }
+
+        .ntab:hover {
+            color: var(--c);
+            border-color: var(--border);
+        }
+
+        .ntab.on {
+            color: var(--c);
+            border-color: var(--border);
+            border-bottom-color: var(--bg);
+            background: var(--bg);
+            text-shadow: 0 0 12px var(--c);
+        }
+
+        /* ===== MAIN ===== */
+        main {
+            padding: 20px 24px;
+        }
+
+        .pg {
+            display: none;
+        }
+
+        .pg.on {
+            display: block;
+        }
+
+        /* ===== CARD ===== */
+        .card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 18px;
+            position: relative;
+            overflow: hidden;
+            animation: fi .3s ease both;
+            margin-bottom: 18px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--c);
+            box-shadow: 0 0 30px rgba(0, 255, 231, 0.1);
+        }
+
+        .card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--c) 55%, transparent);
+        }
+
+        @keyframes fi {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .ct {
+            font-family: var(--fd);
+            font-size: .64rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: var(--c);
+            box-shadow: 0 0 8px var(--c);
+            animation: blink 1.8s infinite;
+        }
+
+        .dot-r {
+            background: var(--r);
+            box-shadow: 0 0 8px var(--r);
+        }
+
+        .dot-m {
+            background: var(--m);
+            box-shadow: 0 0 8px var(--m);
+        }
+
+        .dot-y {
+            background: var(--y);
+            box-shadow: 0 0 8px var(--y);
+        }
+
+        @keyframes blink {
+            0%,100% { opacity: 1; }
+            50% { opacity: .25; }
+        }
+
+        /* ===== GRID ===== */
+        .g2 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .g3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        @media (max-width: 900px) {
+            .g2, .g3 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===== TABLE ===== */
+        .tw {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 14px;
+            font-family: var(--fd);
+            font-size: .57rem;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            font-weight: 700;
+        }
+
+        td {
+            padding: 13px 14px;
+            border-bottom: 1px solid #0f1520;
+            vertical-align: middle;
+            font-size: .9rem;
+            font-weight: 600;
+        }
+
+        tr:hover td {
+            background: var(--bg3);
+        }
+
+        .mono {
+            font-family: var(--fm);
+        }
+
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 3px;
+            border: 1px solid;
+            font-family: var(--fm);
+            font-size: .64rem;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-top: 4px;
+            font-weight: 700;
+        }
+
+        .bc {
+            border-color: var(--c);
+            color: var(--c);
+            background: #00ffe712;
+        }
+
+        .br {
+            border-color: var(--r);
+            color: var(--r);
+            background: #ff225512;
+        }
+
+        .bm {
+            border-color: var(--m);
+            color: var(--m);
+            background: #ff00aa12;
+        }
+
+        .by {
+            border-color: var(--y);
+            color: var(--y);
+            background: #ffe60012;
+        }
+
+        .bg2c {
+            border-color: var(--g);
+            color: var(--g);
+            background: #00ff8812;
+        }
+
+        /* ===== RISK BAR ===== */
+        .rb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rb-bg {
+            flex: 1;
+            height: 5px;
+            background: #1a2030;
+            border-radius: 3px;
+            min-width: 60px;
+        }
+
+        .rb-f {
+            height: 100%;
+            border-radius: 3px;
+            transition: width .5s;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-block;
+            padding: 7px 15px;
+            border-radius: 3px;
+            border: 1px solid;
+            font-family: var(--fd);
+            font-size: .57rem;
+            letter-spacing: 1.5px;
+            font-weight: 700;
+            cursor: pointer;
+            background: transparent;
+            text-decoration: none;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+        .btn-r {
+            border-color: var(--r);
+            color: var(--r);
+        }
+
+        .btn-r:hover {
+            background: var(--r);
+            color: #000;
+            box-shadow: 0 0 20px var(--r);
+        }
+
+        .btn-c {
+            border-color: var(--c);
+            color: var(--c);
+        }
+
+        .btn-c:hover {
+            background: var(--c);
+            color: #000;
+            box-shadow: 0 0 20px var(--c);
+        }
+
+        .btn-m {
+            border-color: var(--m);
+            color: var(--m);
+        }
+
+        .btn-m:hover {
+            background: var(--m);
+            color: #000;
+            box-shadow: 0 0 20px var(--m);
+        }
+
+        .btn-y {
+            border-color: var(--y);
+            color: var(--y);
+        }
+
+        .btn-y:hover {
+            background: var(--y);
+            color: #000;
+            box-shadow: 0 0 20px var(--y);
+        }
+
+        /* ===== EVENTS ===== */
+        .evs {
+            height: 240px;
+            overflow-y: auto;
+            font-family: var(--fm);
+            font-size: .74rem;
+            line-height: 1.7;
+            scrollbar-width: thin;
+            scrollbar-color: var(--r) var(--bg3);
+        }
+
+        .evi {
+            padding: 7px 0;
+            border-bottom: 1px solid #0f1520;
+            animation: matrix 2s infinite;
+        }
+
+        .ts {
+            color: var(--muted);
+        }
+
+        .em {
+            color: var(--r);
+            font-weight: 700;
+            font-size: .78rem;
+        }
+
+        .eip {
+            color: var(--m);
+        }
+
+        /* ===== MATRIX EFFECT ===== */
+        .matrix-effect {
+            text-shadow: 0 0 5px var(--c);
+            animation: matrix 2s infinite;
+        }
+
+        @keyframes matrix {
+            0% { opacity: 1; text-shadow: 0 0 5px var(--c); }
+            50% { opacity: 0.8; text-shadow: 0 0 20px var(--c), 0 0 40px var(--c); }
+            100% { opacity: 1; text-shadow: 0 0 5px var(--c); }
+        }
+
+        /* ===== MAP ===== */
+        #map {
+            height: 400px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            filter: hue-rotate(185deg) invert(1) brightness(.65) contrast(1.3) saturate(1.2);
+            transition: filter 0.3s;
+        }
+
+        body.light-theme #map {
+            filter: none;
+        }
+
+        /* ===== MODAL ===== */
+        #mbg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000c;
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+
+        #mbg.open {
+            display: flex;
+        }
+
+        #modal {
+            background: var(--bg2);
+            border: 1px solid var(--c);
+            border-radius: 8px;
+            padding: 28px;
+            max-width: 500px;
+            width: 92%;
+            position: relative;
+            box-shadow: 0 0 60px #00ffe725, 0 0 120px #00ffe710;
+            animation: fi .2s ease;
+        }
+
+        #modal h2 {
+            font-family: var(--fd);
+            font-size: .88rem;
+            letter-spacing: 3px;
+            color: var(--c);
+            margin-bottom: 20px;
+            text-shadow: 0 0 12px var(--c);
+            font-weight: 900;
+        }
+
+        .mr {
+            display: flex;
+            justify-content: space-between;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+        }
+
+        .mr label {
+            color: var(--muted);
+            font-family: var(--fm);
+            font-size: .7rem;
+            flex-shrink: 0;
+        }
+
+        .mr span {
+            font-family: var(--fm);
+            color: var(--c);
+            font-size: .8rem;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        #mcls {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.3rem;
+            cursor: pointer;
+        }
+
+        #mcls:hover {
+            color: var(--r);
+        }
+
+        /* ===== SCANNER ===== */
+        .ci {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            color: var(--c);
+            font-family: var(--fm);
+            padding: 9px 14px;
+            font-size: .88rem;
+            outline: none;
+            font-weight: 700;
+            transition: border-color .2s;
+        }
+
+        .ci:focus {
+            border-color: var(--c);
+            box-shadow: 0 0 0 2px #00ffe720;
+        }
+
+        #sout {
+            font-family: var(--fm);
+            font-size: .76rem;
+            background: var(--bg);
+            padding: 14px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            min-height: 90px;
+            max-height: 320px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+
+        .port-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .port-item {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 8px 12px;
+            font-family: var(--fm);
+            font-size: .74rem;
+            transition: border-color 0.2s;
+        }
+
+        .port-item:hover {
+            border-color: var(--y);
+        }
+
+        .port-number {
+            color: var(--y);
+        }
+
+        .port-service {
+            color: var(--muted);
+            margin-left: 8px;
+        }
+
+        /* ===== LOGIN MODAL ===== */
+        #login-mbg {
+            display: flex;
+            position: fixed;
+            inset: 0;
+            background: #000c;
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        #login-modal {
+            background: var(--bg2);
+            border: 2px solid var(--c);
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            animation: fi 0.3s ease;
+        }
+
+        #login-modal h2 {
+            font-family: var(--fd);
+            color: var(--c);
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .login-input {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--c);
+            font-family: var(--fm);
+            padding: 12px;
+            margin: 10px 0;
+            font-size: 16px;
+        }
+
+        .login-input:focus {
+            border-color: var(--c);
+            outline: none;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background: transparent;
+            border: 2px solid var(--c);
+            color: var(--c);
+            font-family: var(--fd);
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .login-btn:hover {
+            background: var(--c);
+            color: #000;
+        }
+
+        /* ===== NOTIFICACION ===== */
+        .notification-permission {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg2);
+            border: 1px solid var(--c);
+            border-radius: 5px;
+            padding: 15px;
+            z-index: 1001;
+            display: none;
+        }
+
+        /* ===== ANIMACIONES ===== */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN MODAL -->
+    <div id="login-mbg">
+        <div id="login-modal">
+            <h2>🔐 SENTINEL ACCESS</h2>
+            <input type="text" id="login-user" class="login-input" placeholder="Usuario" value="admin">
+            <input type="password" id="login-pass" class="login-input" placeholder="Contraseña" value="sentinel">
+            <button class="login-btn" onclick="login()">▶ INGRESAR</button>
+            <div style="color: var(--muted); margin-top: 20px; font-size: 12px;">default: admin / sentinel</div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION PERMISSION -->
+    <div id="notif-permission" class="notification-permission">
+        <span style="color: var(--c);">🔔 Activar notificaciones?</span>
+        <button class="btn btn-c" style="margin-left: 10px;" onclick="solicitarNotificaciones()">Sí</button>
+        <button class="btn btn-r" onclick="document.getElementById('notif-permission').style.display='none'">No</button>
+    </div>
+
+    <!-- HEADER -->
+    <header id="hdr">
+        <div>
+            <span class="logo">SEN<em>TINEL</em><span class="lver">CYBER AUDIT v4.0 ULTRA</span></span>
+        </div>
+        <div class="ss">
+            <div class="chip"><label>CPU</label><span style="color:var(--c)" id="s-cpu">23%</span></div>
+            <div class="chip"><label>RAM</label><span style="color:var(--m)" id="s-ram">2.1GB</span></div>
+            <div class="chip"><label>↓ IN</label><span style="color:var(--g)" id="s-in">41 KB/s</span></div>
+            <div class="chip"><label>↑ OUT</label><span style="color:var(--y)" id="s-out">22 KB/s</span></div>
+            <div class="chip"><label>UPTIME</label><span style="color:var(--c)" id="s-up">00:03:45</span></div>
+            <div class="chip"><label>NODOS</label><span style="color:var(--m)" id="s-nd">12</span></div>
+            <div class="chip"><label>ALERTAS</label><span style="color:var(--r)" id="s-al">5</span></div>
+            <button class="bhdr" onclick="exportarCSV()">⬇ CSV</button>
+            <button class="bhdr" onclick="toggleTheme()">🌓 TEMA</button>
+            <button class="bhdr" style="border-color:var(--m);color:var(--m)" onclick="demoAutomatico()">🎬 DEMO</button>
+            <button class="bhdr" style="border-color:var(--r);color:var(--r)" onclick="if(confirm('¿Reiniciar SENTINEL?')) reiniciar()">⟳ REBOOT</button>
+        </div>
+    </header>
+
+    <!-- NAV -->
+    <nav id="nav">
+        <button class="ntab on" onclick="cambiarPestana('monitor', this)">▣ MONITOR</button>
+        <button class="ntab" onclick="cambiarPestana('mapa', this)">◎ MAPA GEO</button>
+        <button class="ntab" onclick="cambiarPestana('scanner', this)">⊕ PORT SCAN</button>
+        <button class="ntab" onclick="cambiarPestana('analisis', this)">📊 ANÁLISIS</button>
+        <button class="ntab" onclick="cambiarPestana('baneos', this)">⊘ BANEOS</button>
+    </nav>
+
+    <main>
+        <!-- MONITOR -->
+        <div id="p-monitor" class="pg on">
+            <div class="g2">
+                <div class="card">
+                    <div class="ct"><span class="dot"></span>VELOCIDAD DE RED — KB/s</div>
+                    <div style="height:210px"><canvas id="chart-net"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="ct"><span class="dot dot-r"></span>FLUJO DE AMENAZAS</div>
+                    <div class="evs" id="eventos-container"></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="ct">
+                    <span class="dot dot-m"></span>NODOS ACTIVOS — <span id="nodos-count">12</span> detectados
+                    <span style="margin-left:auto; font-size:.6rem; color:var(--muted)" id="red-info">
+                        192.168.1.100 | 192.168.1.0/24 | eth0
+                    </span>
+                </div>
+                <div class="tw">
+                    <table id="nodos-table">
+                        <thead>
+                            <tr>
+                                <th>IP / CLASE</th>
+                                <th>INTELIGENCIA OSINT</th>
+                                <th>VOLUMEN</th>
+                                <th>RIESGO</th>
+                                <th>VISTA</th>
+                                <th>ACCIONES</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nodos-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAPA -->
+        <div id="p-mapa" class="pg">
+            <div class="card">
+                <div class="ct"><span class="dot dot-m"></span>MAPA GEOGRÁFICO — CONEXIONES EXTERNAS</div>
+                <div id="map"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px" id="map-badges"></div>
+            </div>
+        </div>
+
+        <!-- PORT SCAN -->
+        <div id="p-scanner" class="pg">
+            <div class="card">
+                <div class="ct"><span class="dot dot-y"></span>ESCÁNER DE PUERTOS</div>
+                <div style="display:flex; gap:12px; margin-bottom:16px; align-items:center; flex-wrap:wrap">
+                    <input id="sip" class="ci" style="max-width:280px" placeholder="IP a escanear (ej: 192.168.1.1)" value="192.168.1.1">
+                    <button class="btn btn-y" onclick="ejecutarScan()">⊕ INICIAR SCAN</button>
+                    <span id="sst" style="font-family:'Share Tech Mono'; font-size:.76rem; color:var(--muted)"></span>
+                </div>
+                <div id="sout">// Introduce una IP y pulsa INICIAR SCAN</div>
+            </div>
+            <div class="card" style="margin-top:18px">
+                <div class="ct"><span class="dot"></span>PUERTOS DE REFERENCIA</div>
+                <div class="port-grid" id="puertos-grid"></div>
+            </div>
+        </div>
+
+        <!-- ANÁLISIS -->
+        <div id="p-analisis" class="pg">
+            <div class="g3">
+                <div class="card">
+                    <div class="ct"><span class="dot dot-m"></span>AMENAZAS POR TIPO</div>
+                    <div style="height:200px"><canvas id="chart-threats"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="ct"><span class="dot dot-y"></span>TRÁFICO POR PAÍS</div>
+                    <div style="height:200px"><canvas id="chart-countries"></canvas></div>
+                </div>
+                <div class="card">
+                    <div class="ct"><span class="dot dot-r"></span>RIESGO PROMEDIO</div>
+                    <div style="height:200px"><canvas id="chart-risk"></canvas></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="ct"><span class="dot"></span>TOP 10 IPs MALICIOSAS</div>
+                <div class="tw">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>IP</th>
+                                <th>PAÍS</th>
+                                <th>RIESGO</th>
+                                <th>AMENAZAS</th>
+                                <th>TRÁFICO</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-ips-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- BANEOS -->
+        <div id="p-baneos" class="pg">
+            <div class="card">
+                <div class="ct"><span class="dot dot-r"></span>HISTORIAL DE BANEOS</div>
+                <div class="tw">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>IP BANEADA</th>
+                                <th>FECHA/HORA</th>
+                                <th>MOTIVO</th>
+                                <th>ACCIÓN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="baneos-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL WHOIS -->
+    <div id="mbg" onclick="if(event.target===this) cerrarModal()">
+        <div id="modal">
+            <button id="mcls" onclick="cerrarModal()">✕</button>
+            <h2 id="mttl">// WHOIS LOOKUP</h2>
+            <div id="mbdy"><div style="text-align:center; padding:24px; color:#4a6480; font-family:'Share Tech Mono'">CONSULTANDO...</div></div>
+            <div style="margin-top:16px; display:flex; gap:8px">
+                <button class="btn btn-y" onclick="scanDesdeModal()">⊕ ESCANEAR PUERTOS</button>
+                <button class="btn btn-m" onclick="cerrarModal()">CERRAR</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATOS MEJORADOS =====
+        let nodos = [
+            // Locales
+            { ip: '192.168.1.1', clase: 'GATEWAY', desc: 'Router / Gateway local', riesgo: 0, bytes: 45000, pkts: 234, pais: '', isp: '', lat: 0, lon: 0, ext: false, primera: '15:23:12', amenaza: null },
+            { ip: '192.168.1.45', clase: 'NODO_INTERNO', desc: 'PC Principal', riesgo: 0, bytes: 12000, pkts: 67, pais: '', isp: '', lat: 0, lon: 0, ext: false, primera: '15:24:45', amenaza: null },
+            { ip: '192.168.1.67', clase: 'NODO_INTERNO', desc: 'Servidor NAS', riesgo: 0, bytes: 89000, pkts: 456, pais: '', isp: '', lat: 0, lon: 0, ext: false, primera: '15:25:12', amenaza: null },
+            { ip: '192.168.1.89', clase: 'NODO_INTERNO', desc: 'Impresora', riesgo: 0, bytes: 1200, pkts: 23, pais: '', isp: '', lat: 0, lon: 0, ext: false, primera: '15:26:34', amenaza: null },
+            
+            // Cloudflare
+            { ip: '1.1.1.1', clase: 'DATA_CENTER', desc: 'Australia | Cloudflare DNS', riesgo: 10, bytes: 234000, pkts: 1234, pais: 'Australia', isp: 'Cloudflare', lat: -33.8688, lon: 151.2093, ext: true, primera: '15:27:56', amenaza: null },
+            
+            // Google
+            { ip: '8.8.8.8', clase: 'DATA_CENTER', desc: 'USA | Google DNS', riesgo: 15, bytes: 456000, pkts: 2345, pais: 'USA', isp: 'Google LLC', lat: 37.422, lon: -122.084, ext: true, primera: '15:28:34', amenaza: null },
+            { ip: '8.8.4.4', clase: 'DATA_CENTER', desc: 'USA | Google DNS', riesgo: 15, bytes: 123000, pkts: 678, pais: 'USA', isp: 'Google LLC', lat: 37.422, lon: -122.084, ext: true, primera: '15:29:12', amenaza: null },
+            
+            // Level 3
+            { ip: '4.4.4.4', clase: 'EXTERNA', desc: 'USA | Level 3', riesgo: 25, bytes: 89000, pkts: 456, pais: 'USA', isp: 'Level 3', lat: 34.0522, lon: -118.2437, ext: true, primera: '15:30:45', amenaza: null },
+            
+            // OpenDNS
+            { ip: '208.67.222.222', clase: 'DATA_CENTER', desc: 'USA | OpenDNS', riesgo: 15, bytes: 167000, pkts: 890, pais: 'USA', isp: 'Cisco', lat: 37.7749, lon: -122.4194, ext: true, primera: '15:31:23', amenaza: null },
+            { ip: '208.67.220.220', clase: 'DATA_CENTER', desc: 'USA | OpenDNS', riesgo: 15, bytes: 145000, pkts: 756, pais: 'USA', isp: 'Cisco', lat: 37.7749, lon: -122.4194, ext: true, primera: '15:32:56', amenaza: null },
+            
+            // Maliciosas
+            { ip: '185.15.56.23', clase: 'DATA_CENTER', desc: 'Rusia | Yandex (Sospechoso)', riesgo: 75, bytes: 2300000, pkts: 8456, pais: 'Rusia', isp: 'Yandex', lat: 55.7558, lon: 37.6173, ext: true, primera: '15:33:34', amenaza: 'PORT_SCAN:8p/5s' },
+            { ip: '45.33.22.11', clase: 'EXTERNA', desc: 'China | Alibaba (Botnet)', riesgo: 85, bytes: 3450000, pkts: 12345, pais: 'China', isp: 'Alibaba', lat: 39.9042, lon: 116.4074, ext: true, primera: '15:34:12', amenaza: 'FLOOD:250pkt/5s' },
+            { ip: '91.234.45.67', clase: 'EXTERNA', desc: 'Rusia | Rusia (Ataque)', riesgo: 95, bytes: 5670000, pkts: 23456, pais: 'Rusia', isp: 'Unknown', lat: 55.7558, lon: 37.6173, ext: true, primera: '15:35:45', amenaza: 'BRUTE_FORCE' },
+            { ip: '103.45.67.89', clase: 'EXTERNA', desc: 'China | Tencent (Scan)', riesgo: 65, bytes: 890000, pkts: 3456, pais: 'China', isp: 'Tencent', lat: 39.9042, lon: 116.4074, ext: true, primera: '15:36:23', amenaza: 'PORT_SCAN:12p/5s' }
+        ];
+
+        let eventos = [
+            { ts: '15:23:45', ip: '185.15.56.23', mensaje: 'PORT_SCAN:8p/5s' },
+            { ts: '15:24:12', ip: '45.33.22.11', mensaje: 'FLOOD:250pkt/5s' },
+            { ts: '15:25:34', ip: '185.15.56.23', mensaje: 'RIESGO_ALTO:75%' },
+            { ts: '15:26:56', ip: '45.33.22.11', mensaje: 'UDP_AMP:53' },
+            { ts: '15:27:34', ip: '91.234.45.67', mensaje: 'BRUTE_FORCE:SSH' },
+            { ts: '15:28:12', ip: '103.45.67.89', mensaje: 'PORT_SCAN:12p/5s' },
+            { ts: '15:29:45', ip: '91.234.45.67', mensaje: 'RIESGO_ALTO:95%' },
+            { ts: '15:30:23', ip: '45.33.22.11', mensaje: 'ICMP_FLOOD' },
+            { ts: '15:31:56', ip: '185.15.56.23', mensaje: 'SYN_FLOOD' },
+            { ts: '15:32:34', ip: '103.45.67.89', mensaje: 'DIRECTORY_SCAN' }
+        ];
+
+        let baneos = [
+            { ip: '45.33.22.11', ts: '2024-01-15 15:28:34', motivo: 'FLOOD:250pkt/5s' },
+            { ip: '91.234.45.67', ts: '2024-01-15 15:35:12', motivo: 'BRUTE_FORCE' }
+        ];
+
+        const puertosComunes = [
+            [21, 'FTP'], [22, 'SSH'], [23, 'Telnet'], [25, 'SMTP'], [53, 'DNS'],
+            [80, 'HTTP'], [110, 'POP3'], [143, 'IMAP'], [443, 'HTTPS'], [445, 'SMB'],
+            [3306, 'MySQL'], [3389, 'RDP'], [5432, 'PostgreSQL'], [6379, 'Redis'],
+            [8080, 'HTTP-Alt'], [8443, 'HTTPS-Alt'], [27017, 'MongoDB'], [1433, 'MSSQL'],
+            [5900, 'VNC'], [11211, 'Memcached'], [2049, 'NFS'], [111, 'RPC'],
+            [161, 'SNMP'], [389, 'LDAP'], [993, 'IMAPS'], [995, 'POP3S']
+        ];
+
+        // ===== VARIABLES GLOBALES =====
+        let map = null;
+        let mapInicializado = false;
+        let ipModalActual = null;
+        let chart = null;
+        let chartThreats = null;
+        let chartCountries = null;
+        let chartRisk = null;
+        let autenticado = false;
+        let autoDemoInterval = null;
+
+        // ===== LOGIN =====
+        function login() {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            
+            if(user === 'admin' && pass === 'sentinel') {
+                autenticado = true;
+                document.getElementById('login-mbg').style.display = 'none';
+                playSound('beep');
+                
+                // Cargar datos guardados
+                cargarEstado();
+                
+                // Solicitar permisos de notificación
+                setTimeout(() => {
+                    document.getElementById('notif-permission').style.display = 'block';
+                }, 2000);
+                
+                // Inicializar todo
+                actualizarTablaNodos();
+                actualizarEventos();
+                actualizarBaneos();
+                actualizarTopIPs();
+                cargarPuertosReferencia();
+                iniciarGraficas();
+                iniciarStatsInterval();
+            } else {
+                alert('Acceso denegado');
+                playSound('alert');
+            }
+        }
+
+        // ===== NOTIFICACIONES =====
+        function solicitarNotificaciones() {
+            if(Notification.permission !== 'granted') {
+                Notification.requestPermission().then(permission => {
+                    if(permission === 'granted') {
+                        notificar('SENTINEL activado', 'Monitorizando red...');
+                    }
+                });
+            }
+            document.getElementById('notif-permission').style.display = 'none';
+        }
+
+        function notificar(titulo, mensaje) {
+            if(Notification.permission === 'granted') {
+                new Notification(titulo, { body: mensaje, icon: '🔔' });
+                playSound('beep');
+            }
+        }
+
+        // ===== SONIDOS =====
+        function playSound(tipo) {
+            try {
+                document.getElementById(tipo).play();
+            } catch(e) {}
+        }
+
+        // ===== TEMA =====
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            guardarEstado();
+        }
+
+        // ===== LOCALSTORAGE =====
+        function guardarEstado() {
+            localStorage.setItem('sentinel_nodos', JSON.stringify(nodos));
+            localStorage.setItem('sentinel_eventos', JSON.stringify(eventos));
+            localStorage.setItem('sentinel_baneos', JSON.stringify(baneos));
+            localStorage.setItem('sentinel_theme', document.body.classList.contains('light-theme'));
+        }
+
+        function cargarEstado() {
+            if(localStorage.getItem('sentinel_nodos')) {
+                nodos = JSON.parse(localStorage.getItem('sentinel_nodos'));
+                eventos = JSON.parse(localStorage.getItem('sentinel_eventos'));
+                baneos = JSON.parse(localStorage.getItem('sentinel_baneos'));
+                
+                if(localStorage.getItem('sentinel_theme') === 'true') {
+                    document.body.classList.add('light-theme');
+                }
+            }
+        }
+
+        // ===== DEMO AUTOMÁTICO =====
+        function demoAutomatico() {
+            if(autoDemoInterval) {
+                clearInterval(autoDemoInterval);
+                autoDemoInterval = null;
+                printToConsole('Demo automático detenido');
+                return;
+            }
+            
+            printToConsole('🎬 Demo automático iniciado');
+            autoDemoInterval = setInterval(() => {
+                // Generar tráfico aleatorio
+                const ipAtacante = nodos[Math.floor(Math.random() * nodos.length)].ip;
+                const tipos = ['PORT_SCAN', 'FLOOD', 'UDP_AMP', 'BRUTE_FORCE', 'SYN_FLOOD'];
+                const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+                const mensaje = `${tipo}:${Math.floor(Math.random() * 20 + 5)}p/5s`;
+                
+                eventos.unshift({
+                    ts: new Date().toLocaleTimeString(),
+                    ip: ipAtacante,
+                    mensaje: mensaje
+                });
+                
+                if(eventos.length > 20) eventos.pop();
+                
+                notificar('🚨 ALERTA', `${ipAtacante} - ${mensaje}`);
+                actualizarEventos();
+                playSound('alert');
+                
+            }, 8000);
+        }
+
+        // ===== REINICIAR =====
+        function reiniciar() {
+            localStorage.clear();
+            location.reload();
+        }
+
+        // ===== FUNCIONES DE INTERFAZ =====
+        function cambiarPestana(pestana, btn) {
+            document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+            document.querySelectorAll('.ntab').forEach(b => b.classList.remove('on'));
+            document.getElementById('p-' + pestana).classList.add('on');
+            btn.classList.add('on');
+            
+            if (pestana === 'mapa' && !mapInicializado) {
+                setTimeout(iniciarMapa, 100);
+            }
+            playSound('beep');
+        }
+
+        function actualizarTablaNodos() {
+            const tbody = document.getElementById('nodos-tbody');
+            tbody.innerHTML = '';
+            
+            nodos.forEach(n => {
+                const tr = document.createElement('tr');
+                
+                // IP / CLASE
+                const ipCell = document.createElement('td');
+                ipCell.innerHTML = `
+                    <div class="mono ${n.amenaza ? 'matrix-effect' : ''}" style="font-size:.9rem; color:${n.ext ? (n.riesgo > 60 ? 'var(--r)' : 'var(--y)') : 'var(--c)'}">${n.ip}</div>
+                    ${n.amenaza ? `<div style="color:var(--r); font-size:.7rem; margin-top:3px; font-family:'Share Tech Mono'">⚠ ${n.amenaza}</div>` : ''}
+                    <span class="badge ${n.riesgo > 60 ? 'br' : (n.ext ? 'by' : 'bc')}">${n.clase}</span>
+                `;
+                
+                // OSINT
+                const osintCell = document.createElement('td');
+                osintCell.style.cssText = 'color:#7a90a8; font-size:.84rem; max-width:220px';
+                osintCell.innerHTML = n.desc + (n.pais ? `<div style="font-size:.7rem; color:var(--muted); font-family:mono; margin-top:2px">${n.pais} | ${n.isp}</div>` : '');
+                
+                // VOLUMEN
+                const volCell = document.createElement('td');
+                volCell.className = 'mono';
+                volCell.style.fontSize = '.82rem';
+                volCell.innerHTML = `${(n.bytes/1024).toFixed(1)} KB<br><span style="color:var(--muted); font-size:.72rem">${n.pkts} pkts</span>`;
+                
+                // RIESGO
+                const riesgoCell = document.createElement('td');
+                riesgoCell.style.minWidth = '130px';
+                const riesgoColor = n.riesgo > 60 ? 'var(--r)' : n.riesgo > 30 ? 'var(--y)' : 'var(--g)';
+                riesgoCell.innerHTML = `
+                    <div class="rb">
+                        <div class="rb-bg"><div class="rb-f" style="width:${n.riesgo}%; background:${riesgoColor}"></div></div>
+                        <span class="mono" style="font-size:.78rem; min-width:38px">${n.riesgo}%</span>
+                    </div>
+                `;
+                
+                // VISTA
+                const vistaCell = document.createElement('td');
+                vistaCell.className = 'mono';
+                vistaCell.style.cssText = 'font-size:.74rem; color:var(--muted)';
+                vistaCell.textContent = n.primera;
+                
+                // ACCIONES
+                const accCell = document.createElement('td');
+                const acciones = `
+                    <div style="display:flex; gap:6px; flex-wrap:wrap">
+                        <button class="btn btn-c" onclick="abrirWhois('${n.ip}')">WHOIS</button>
+                        ${n.ext ? `<button class="btn ${n.riesgo > 60 ? 'btn-r' : 'btn-m'}" onclick="if(confirm('¿Bloquear ${n.ip}?')) bloquearIP('${n.ip}')">BLOCK</button>` : '<span style="color:var(--muted); font-size:.72rem; font-family:mono">LOCAL</span>'}
+                    </div>
+                `;
+                accCell.innerHTML = acciones;
+                
+                tr.appendChild(ipCell);
+                tr.appendChild(osintCell);
+                tr.appendChild(volCell);
+                tr.appendChild(riesgoCell);
+                tr.appendChild(vistaCell);
+                tr.appendChild(accCell);
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('nodos-count').textContent = nodos.length;
+            document.getElementById('s-nd').textContent = nodos.length;
+        }
+
+        function actualizarEventos() {
+            const container = document.getElementById('eventos-container');
+            container.innerHTML = '';
+            
+            if (eventos.length === 0) {
+                container.innerHTML = '<div style="color:var(--muted); padding:24px; text-align:center; font-family:mono">// Sin amenazas detectadas</div>';
+                return;
+            }
+            
+            eventos.slice(0, 15).forEach(e => {
+                const div = document.createElement('div');
+                div.className = 'evi';
+                div.innerHTML = `
+                    <span class="ts">[${e.ts}]</span>
+                    <span class="em"> ${e.mensaje}</span><br>
+                    <span class="eip">⤷ ${e.ip}</span>
+                `;
+                container.appendChild(div);
+            });
+            
+            document.getElementById('s-al').textContent = eventos.length;
+        }
+
+        function actualizarBaneos() {
+            const tbody = document.getElementById('baneos-tbody');
+            tbody.innerHTML = '';
+            
+            if (baneos.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td colspan="4" style="text-align:center; padding:30px; color:var(--muted); font-family:mono">// Sin baneos registrados</td>';
+                tbody.appendChild(tr);
+                return;
+            }
+            
+            baneos.forEach(b => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="mono" style="color:var(--r); font-size:.9rem">${b.ip}</td>
+                    <td class="mono" style="color:var(--muted); font-size:.8rem">${b.ts}</td>
+                    <td style="font-size:.84rem">${b.motivo}</td>
+                    <td><button class="btn btn-c" onclick="if(confirm('¿Desbloquear ${b.ip}?')) desbloquearIP('${b.ip}')">UNBAN</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function actualizarTopIPs() {
+            const tbody = document.getElementById('top-ips-tbody');
+            if(!tbody) return;
+            
+            tbody.innerHTML = '';
+            
+            const topIPs = [...nodos]
+                .filter(n => n.riesgo > 30)
+                .sort((a, b) => b.riesgo - a.riesgo)
+                .slice(0, 10);
+            
+            topIPs.forEach(n => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="mono" style="color:${n.riesgo > 60 ? 'var(--r)' : 'var(--y)'}">${n.ip}</td>
+                    <td>${n.pais || 'Local'}</td>
+                    <td><span class="badge ${n.riesgo > 60 ? 'br' : 'by'}">${n.riesgo}%</span></td>
+                    <td>${n.amenaza || '—'}</td>
+                    <td class="mono">${(n.bytes/1024).toFixed(1)} KB</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function cargarPuertosReferencia() {
+            const grid = document.getElementById('puertos-grid');
+            grid.innerHTML = '';
+            
+            puertosComunes.forEach(([port, svc]) => {
+                const div = document.createElement('div');
+                div.className = 'port-item';
+                div.innerHTML = `<span class="port-number">:${port}</span> <span class="port-service">${svc}</span>`;
+                grid.appendChild(div);
+            });
+        }
+
+        // ===== GRÁFICAS =====
+        function iniciarGraficas() {
+            // Gráfica principal
+            const ctx = document.getElementById('chart-net').getContext('2d');
+            const labels = Array(20).fill('');
+            const inData = Array(20).fill(0).map(() => Math.floor(Math.random() * 50 + 20));
+            const outData = Array(20).fill(0).map(() => Math.floor(Math.random() * 30 + 5));
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '↓ IN',
+                            data: inData,
+                            borderColor: '#00ff88',
+                            borderWidth: 2.5,
+                            pointRadius: 0,
+                            fill: true,
+                            backgroundColor: 'rgba(0,255,136,.06)',
+                            tension: 0.4
+                        },
+                        {
+                            label: '↑ OUT',
+                            data: outData,
+                            borderColor: '#ff00aa',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            fill: true,
+                            backgroundColor: 'rgba(255,0,170,.04)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 250 },
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            grid: { color: '#111827' },
+                            ticks: { color: '#4a6480', font: { family: 'Share Tech Mono', size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#4a6480', font: { family: 'Share Tech Mono', size: 11 } }
+                        }
+                    }
+                }
+            });
+
+            // Gráfica de amenazas por tipo
+            const ctxThreats = document.getElementById('chart-threats')?.getContext('2d');
+            if(ctxThreats) {
+                chartThreats = new Chart(ctxThreats, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['PORT SCAN', 'FLOOD', 'UDP AMP', 'BRUTE FORCE', 'SYN FLOOD'],
+                        datasets: [{
+                            data: [12, 8, 5, 3, 4],
+                            backgroundColor: ['#ff2255', '#ff00aa', '#ffe600', '#00ff88', '#00ffe7'],
+                            borderColor: 'transparent'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+
+            // Gráfica de países
+            const ctxCountries = document.getElementById('chart-countries')?.getContext('2d');
+            if(ctxCountries) {
+                chartCountries = new Chart(ctxCountries, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Rusia', 'China', 'USA', 'Australia'],
+                        datasets: [{
+                            label: 'Tráfico (MB)',
+                            data: [8.9, 6.7, 4.5, 2.3],
+                            backgroundColor: ['#ff2255', '#ff00aa', '#00ffe7', '#00ff88']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+
+            // Gráfica de riesgo
+            const ctxRisk = document.getElementById('chart-risk')?.getContext('2d');
+            if(ctxRisk) {
+                chartRisk = new Chart(ctxRisk, {
+                    type: 'line',
+                    data: {
+                        labels: ['00h', '04h', '08h', '12h', '16h', '20h'],
+                        datasets: [{
+                            label: 'Riesgo promedio',
+                            data: [23, 45, 67, 89, 56, 78],
+                            borderColor: '#ff2255',
+                            tension: 0.4,
+                            fill: true,
+                            backgroundColor: 'rgba(255,34,85,0.1)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ===== MAPA =====
+        function iniciarMapa() {
+            if (mapInicializado) return;
+            
+            map = L.map('map').setView([20, 0], 2);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OSM',
+                maxZoom: 18
+            }).addTo(map);
+            
+            // Añadir puntos
+            const miLat = 40.4168;
+            const miLon = -3.7038;
+            
+            // Marcador local
+            const iconLocal = L.divIcon({
+                html: `<div style="width:14px;height:14px;border-radius:50%;background:#00ffe7;box-shadow:0 0 14px #00ffe7;border:2px solid #fff"></div>`,
+                className: '',
+                iconAnchor: [7, 7]
+            });
+            
+            L.marker([miLat, miLon], { icon: iconLocal })
+                .addTo(map)
+                .bindPopup('<b style="color:#00ffe7">TU EQUIPO</b><br>192.168.1.100');
+            
+            // Marcadores externos
+            nodos.filter(n => n.ext && n.lat && n.lon).forEach(n => {
+                const color = n.riesgo > 60 ? '#ff2255' : n.riesgo > 30 ? '#ffe600' : '#ff00aa';
+                const icon = L.divIcon({
+                    html: `<div style="width:${10 + n.riesgo/10}px;height:${10 + n.riesgo/10}px;border-radius:50%;background:${color};box-shadow:0 0 ${n.riesgo}px ${color};border:2px solid #fff"></div>`,
+                    className: '',
+                    iconAnchor: [7 + n.riesgo/20, 7 + n.riesgo/20]
+                });
+                
+                L.marker([n.lat, n.lon], { icon: icon })
+                    .addTo(map)
+                    .bindPopup(`<b style="color:${color}">${n.ip}</b><br>${n.desc}<br>Riesgo: ${n.riesgo}%<br>${n.pais}`);
+                
+                L.polyline([[miLat, miLon], [n.lat, n.lon]], {
+                    color: color,
+                    weight: n.riesgo / 20,
+                    opacity: 0.45,
+                    dashArray: '4,7'
+                }).addTo(map);
+            });
+            
+            // Badges del mapa
+            const badgesDiv = document.getElementById('map-badges');
+            badgesDiv.innerHTML = '';
+            nodos.filter(n => n.ext && n.pais).forEach(n => {
+                const span = document.createElement('span');
+                span.className = `badge ${n.riesgo > 60 ? 'br' : 'by'}`;
+                span.title = n.desc;
+                span.textContent = `${n.ip} (${n.pais})`;
+                span.onclick = () => abrirWhois(n.ip);
+                badgesDiv.appendChild(span);
+            });
+            
+            mapInicializado = true;
+        }
+
+        // ===== WHOIS MODAL =====
+        function abrirWhois(ip) {
+            ipModalActual = ip;
+            document.getElementById('mttl').textContent = '// WHOIS — ' + ip;
+            document.getElementById('mbdy').innerHTML = '<div style="text-align:center; padding:24px; color:#4a6480; font-family:mono; animation:pulse 1s infinite">CONSULTANDO RDAP...</div>';
+            document.getElementById('mbg').classList.add('open');
+            playSound('beep');
+            
+            // Simular consulta
+            setTimeout(() => {
+                const datosWhois = {
+                    '1.1.1.1': { name: 'Cloudflare Inc', handle: 'AS13335', country: 'Australia', range: '1.1.1.0/24', notices: ['Cloudflare DNS'], source: 'APNIC' },
+                    '8.8.8.8': { name: 'Google LLC', handle: 'AS15169', country: 'USA', range: '8.8.8.0/24', notices: ['Google Public DNS'], source: 'ARIN RDAP' },
+                    '4.4.4.4': { name: 'Level 3 Communications', handle: 'AS3356', country: 'USA', range: '4.4.4.0/24', notices: ['Level 3'], source: 'ARIN' },
+                    '185.15.56.23': { name: 'Yandex', handle: 'AS13238', country: 'Rusia', range: '185.15.56.0/24', notices: ['Yandex Cloud', 'Posible actividad maliciosa'], source: 'RIPE NCC' },
+                    '45.33.22.11': { name: 'Alibaba', handle: 'AS45102', country: 'China', range: '45.33.22.0/24', notices: ['Alibaba Cloud', 'Reportado por spam'], source: 'APNIC' },
+                    '91.234.45.67': { name: 'Unknown', handle: 'ASXXXXX', country: 'Rusia', range: '91.234.45.0/24', notices: ['IP en lista negra', 'Actividad de botnet'], source: 'Threat Intelligence' },
+                    '103.45.67.89': { name: 'Tencent', handle: 'AS132203', country: 'China', range: '103.45.67.0/24', notices: ['Tencent Cloud', 'Escaneo de puertos detectado'], source: 'APNIC' }
+                };
+                
+                const info = datosWhois[ip] || {
+                    name: 'Desconocido',
+                    handle: 'N/A',
+                    country: 'N/A',
+                    range: 'N/A',
+                    notices: ['Sin información disponible'],
+                    source: 'N/A'
+                };
+                
+                const riesgo = nodos.find(n => n.ip === ip)?.riesgo || 0;
+                const riesgoColor = riesgo > 60 ? '#ff2255' : riesgo > 30 ? '#ffe600' : '#00ff88';
+                
+                const html = `
+                    <div class="mr"><label>NOMBRE/ORG</label><span>${info.name}</span></div>
+                    <div class="mr"><label>HANDLE/ASN</label><span>${info.handle}</span></div>
+                    <div class="mr"><label>PAÍS</label><span>${info.country}</span></div>
+                    <div class="mr"><label>RANGO IP</label><span>${info.range}</span></div>
+                    <div class="mr"><label>ISP</label><span>${info.notices.join(', ')}</span></div>
+                    <div class="mr"><label>FUENTE</label><span>${info.source}</span></div>
+                    <div class="mr"><label>RIESGO</label><span style="color:${riesgoColor}">${riesgo}%</span></div>
+                `;
+                document.getElementById('mbdy').innerHTML = html;
+                playSound('beep');
+            }, 800);
+        }
+
+        function cerrarModal() {
+            document.getElementById('mbg').classList.remove('open');
+        }
+
+        function scanDesdeModal() {
+            if (!ipModalActual) return;
+            cerrarModal();
+            cambiarPestana('scanner', document.querySelectorAll('.ntab')[2]);
+            document.getElementById('sip').value = ipModalActual;
+            setTimeout(ejecutarScan, 100);
+        }
+
+        // ===== PORT SCAN =====
+        function ejecutarScan() {
+            const ip = document.getElementById('sip').value.trim();
+            const out = document.getElementById('sout');
+            const st = document.getElementById('sst');
+            
+            if (!ip) return;
+            
+            out.innerHTML = `<span style="color:#4a6480; animation:pulse 1s infinite">// Escaneando ${ip}...</span>`;
+            st.textContent = '⟳ Escaneando...';
+            playSound('scan');
+            
+            setTimeout(() => {
+                const resultados = [
+                    { puerto: 22, servicio: 'SSH' },
+                    { puerto: 80, servicio: 'HTTP' },
+                    { puerto: 443, servicio: 'HTTPS' },
+                    { puerto: 3306, servicio: 'MySQL' },
+                    { puerto: 8080, servicio: 'HTTP-Alt' }
+                ].filter(() => Math.random() > 0.5);
+                
+                st.textContent = `✓ ${resultados.length} puertos abiertos`;
+                
+                out.innerHTML = resultados.map(p => 
+                    `<div style="padding:5px 0; border-bottom:1px solid #0f1520">
+                        <span style="color:var(--g)">● OPEN</span>
+                        <span style="color:var(--y); font-family:mono; margin-left:12px">:${p.puerto}</span>
+                        <span style="color:var(--c); margin-left:10px">${p.servicio}</span>
+                    </div>`
+                ).join('') + `<div style="color:#4a6480; margin-top:8px; font-size:.7rem">// Completado ${new Date().toLocaleTimeString()}</div>`;
+                
+                if(resultados.length > 0) {
+                    notificar('🔍 Scan completado', `${ip}: ${resultados.length} puertos abiertos`);
+                }
+                playSound('beep');
+            }, 1500);
+        }
+
+        // ===== ACCIONES =====
+        function bloquearIP(ip) {
+            const nodo = nodos.find(n => n.ip === ip);
+            const motivo = nodo?.amenaza || 'Manual';
+            
+            baneos.unshift({
+                ip: ip,
+                ts: new Date().toLocaleString(),
+                motivo: motivo
+            });
+            
+            actualizarBaneos();
+            guardarEstado();
+            notificar('🚫 IP BLOQUEADA', `${ip} - ${motivo}`);
+            playSound('alert');
+        }
+
+        function desbloquearIP(ip) {
+            const index = baneos.findIndex(b => b.ip === ip);
+            if (index !== -1) {
+                baneos.splice(index, 1);
+                actualizarBaneos();
+                guardarEstado();
+                notificar('🔓 IP DESBLOQUEADA', ip);
+                playSound('beep');
+            }
+        }
+
+        function exportarCSV() {
+            let csv = 'IP,Clase,Descripcion,Riesgo%,Bytes,Pkts,País,ISP,Primera_vez,Amenaza\n';
+            nodos.forEach(n => {
+                csv += `${n.ip},${n.clase},${n.desc},${n.riesgo},${n.bytes},${n.pkts},${n.pais || ''},${n.isp || ''},${n.primera},${n.amenaza || ''}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sentinel_' + new Date().toISOString().slice(0,19).replace(/:/g, '-') + '.csv';
+            a.click();
+            
+            notificar('📁 CSV Exportado', 'Datos guardados correctamente');
+            playSound('beep');
+        }
+
+        // ===== ESTADÍSTICAS EN TIEMPO REAL =====
+        function iniciarStatsInterval() {
+            setInterval(() => {
+                // Actualizar valores aleatorios
+                document.getElementById('s-cpu').textContent = Math.floor(Math.random() * 40 + 10) + '%';
+                document.getElementById('s-ram').textContent = (Math.random() * 3 + 1).toFixed(1) + 'GB';
+                document.getElementById('s-in').textContent = Math.floor(Math.random() * 80 + 20) + ' KB/s';
+                document.getElementById('s-out').textContent = Math.floor(Math.random() * 50 + 5) + ' KB/s';
+                
+                // Actualizar uptime
+                const uptime = document.getElementById('s-up').textContent;
+                const [h, m, s] = uptime.split(':').map(Number);
+                let total = h*3600 + m*60 + s + 2;
+                const nh = Math.floor(total/3600);
+                const nm = Math.floor((total%3600)/60);
+                const ns = total%60;
+                document.getElementById('s-up').textContent = `${nh.toString().padStart(2,'0')}:${nm.toString().padStart(2,'0')}:${ns.toString().padStart(2,'0')}`;
+                
+                // Actualizar gráfica principal
+                if (chart) {
+                    const data = chart.data.datasets;
+                    data[0].data.shift();
+                    data[0].data.push(Math.floor(Math.random() * 80 + 20));
+                    data[1].data.shift();
+                    data[1].data.push(Math.floor(Math.random() * 50 + 5));
+                    chart.update('none');
+                }
+                
+                // Ocasionalmente generar amenaza aleatoria
+                if(Math.random() > 0.7) {
+                    const ipRandom = nodos.filter(n => n.ext)[Math.floor(Math.random() * 5) + 5];
+                    if(ipRandom) {
+                        const tipos = ['PORT_SCAN', 'FLOOD', 'UDP_AMP', 'SYN_FLOOD'];
+                        const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+                        const nuevoEvento = {
+                            ts: new Date().toLocaleTimeString(),
+                            ip: ipRandom.ip,
+                            mensaje: `${tipo}:${Math.floor(Math.random() * 15 + 5)}p/5s`
+                        };
+                        eventos.unshift(nuevoEvento);
+                        if(eventos.length > 20) eventos.pop();
+                        actualizarEventos();
+                        
+                        if(Math.random() > 0.5) {
+                            notificar('🚨 NUEVA AMENAZA', `${ipRandom.ip} - ${nuevoEvento.mensaje}`);
+                            playSound('alert');
+                        }
+                    }
+                }
+                
+                guardarEstado();
+            }, 3000);
+        }
+
+        function printToConsole(text) {
+            console.log(text);
+        }
+
+        // Enter en el input de scan
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('sip')?.addEventListener('keydown', e => {
+                if (e.key === 'Enter') ejecutarScan();
+            });
+        });
+    </script>
+</body>
+</html>
